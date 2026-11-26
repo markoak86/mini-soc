@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+.env
+*.db
+*.sqlite3
+!data/sample_auth.log
