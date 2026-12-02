@@ -12,7 +12,7 @@
 - Red Interna de VirtualBox: labnet.
 - Sin salida a internet en la red del lab.
 
-### Pasos Realizados
+## Pasos Realizados
 
 ### 30/11/2026 - Configuración de la red
 - Adaptadores Configurados segun la tabla.
@@ -28,11 +28,34 @@
 
 ![ping de Kali a Ubuntu Server](images/ping_kali_to_ubuntu.png)
 
-### Problemas encontrados
+### 02/12/2026 - Docker y contenedor nginx
+- Docker instalado en Ubuntu Server desde el repositorio oficial.
+- Verificación con 'Docker run hello-world'.
+- Contenedor 'lab-web' (nginx 1.27) definido en `lab/docker-compose.yml`.
+- Puerto publicado solo en la IP del lab: '10.10.10.10:8080'.
+- Volumen 'logs/nginx' para acceder a los logs desde la máquina virtual.
+- Verificación con 'curl' desde la propia máquina virtual.
+
+![Docker hello-world](images/docker_run_hello_world.png)
+
+![Contenedor nginx activo](images/docker_ps_nginx.png)
+
+## Problemas encontrados
 - PROBLEMA: Dirección IP de Kali mal configurado por error en la configuración, dando a ambas máquinas misma IP.
 - SOLUCIÓN: Revertir la configuración de la IP de Kali con nmcli, dando a Kali la dirección IP correcta.
 
-### Qué he aprendido
+- PROBLEMA: El grupo `docker` no existía y apt no encontraba los paquetes.
+- SOLUCIÓN: Faltaba `sudo apt update` tras añadir el repositorio y no estaba instalado `docker-ce`. Orden correcto: repositorio, `apt update`, `apt install`.
+
+- PROBLEMA: `apt`blockeado (`lock-frontend`).
+- SOLUCIÓN: Esperar a que terminaran las actualizaciones automáticas de Ubuntu, sin forzar el bloquéo.
+
+- PROBLEMA: Error al escribir el repositorio(`dev` en lugar de `deb`).
+- SOLUCIÓN: Corregir la sintaxis de la línea y comprobar el archivo con `cat /etc/apt/sources.list.d/docker.list`.
+
+## Qué he aprendido
 - Configuración estática de IP en servidores Ubuntu mediante archivos YAML ubicados en /etc/netplan y utilizando el nombre de la interfaz.
 - Configuración estática de IP en Kali mediante el comando "nmcli" y utilizando el nombre de la conexión.
 
+- DOCKER: La imagen es la plantilla, el contenedor es la imagen en ejecución y Compose describe los contenedores en un archivo.
+- Publicar el puerto en la IP del lab (`10.10.10.10:8080`) limita el acceso a esa red.
