@@ -1,0 +1,8 @@
+services:
+  web:
+    image: nginx:1.27
+    container_name: lab-web
+    ports:
+      - "10.10.10.10:8080:80"
+    volumes:
+      - ../logs/nginx:/var/log/nginx
