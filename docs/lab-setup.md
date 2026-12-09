@@ -40,6 +40,18 @@
 
 ![Contenedor nginx activo](images/docker_ps_nginx.png)
 
+### 09/12/2026 - Preparación de Kali y primer ataque
+
+- Instalación de `gobuster` y `dirb` en Kali con el adaptador NAT temporal.
+- Adaptador NAT desactivado despues para dejar el laboratorio aislado en `labnet`.
+- Snapshot "gobuster instalado" en Kali.
+- Realización del primer ataque (enumeración web) con gobuster ejecutado desde la terminal.
+- Detalle del ataque y su rastro en access.log
+
+![Ataque gobuster-kali](images/ataque-gobuster.png)
+
+![Registro ataque emumeracion-web](images/ataque1-access-log.png)
+
 ## Problemas encontrados
 - PROBLEMA: Dirección IP de Kali mal configurado por error en la configuración, dando a ambas máquinas misma IP.
 - SOLUCIÓN: Revertir la configuración de la IP de Kali con nmcli, dando a Kali la dirección IP correcta.
@@ -53,9 +65,23 @@
 - PROBLEMA: Error al escribir el repositorio(`dev` en lugar de `deb`).
 - SOLUCIÓN: Corregir la sintaxis de la línea y comprobar el archivo con `cat /etc/apt/sources.list.d/docker.list`.
 
+- PROBLEMA: `gobuster: command not found` en Kali
+- SOLUCIÓN: La herramienta no venía instalada en Kali, asique se activo un adaptador NAT temporal y se instaló con `apt`.
+
+- PROBLEMA: Kali sin internet al activar el NAT (`IP configuration could not be reserved`).
+- SOLUCIÓN: La conexión IP fija estaba asociada a la interfaz equivocada. Se enlazó cada conexión con la interfaz correcta con `nmcli`: `eth0` para `labnet` y `eth1`para NAT.
+
+- PROBLEMA: Kali vuelve al login tras iniciar sesión.
+- ESTADO: Pendiente de resolver. Se ha continuado trabajando desde la terminal.
+
 ## Qué he aprendido
 - Configuración estática de IP en servidores Ubuntu mediante archivos YAML ubicados en /etc/netplan y utilizando el nombre de la interfaz.
 - Configuración estática de IP en Kali mediante el comando "nmcli" y utilizando el nombre de la conexión.
 
 - DOCKER: La imagen es la plantilla, el contenedor es la imagen en ejecución y Compose describe los contenedores en un archivo.
 - Publicar el puerto en la IP del lab (`10.10.10.10:8080`) limita el acceso a esa red.
+
+- Hay que verificar siempre lo descargado (`file`, `head`) antes de confiar en ello e instalarlo.
+- No hay que desactivar las firmas GPG para saltarse un error porque protegen la cadena de suministro.
+- En VirtualBox las conexiones conviene enlazarlas con la interfaz correcta.
+- En VirtualBox las snapshots permiten probar y equivocarse con poco riesgo.
