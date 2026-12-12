@@ -73,6 +73,9 @@
 
 - PROBLEMA: Kali vuelve al login tras iniciar sesión.
 - ESTADO: Pendiente de resolver. Se ha continuado trabajando desde la terminal.
+- ESTADO ACTUALIZADO: Resuelto.
+- CAUSA: `ssh-agent`no arrancaba (`OpenSSL version mismatch`en `~/xsession-errors`) por una actualización parcial de una maquina Kali antigua.
+- SOLUCIÓN: Desactivar `ssh-agent` en `Xsession.options`y planificar una actualización total.
 
 ## Qué he aprendido
 - Configuración estática de IP en servidores Ubuntu mediante archivos YAML ubicados en /etc/netplan y utilizando el nombre de la interfaz.
@@ -85,3 +88,5 @@
 - No hay que desactivar las firmas GPG para saltarse un error porque protegen la cadena de suministro.
 - En VirtualBox las conexiones conviene enlazarlas con la interfaz correcta.
 - En VirtualBox las snapshots permiten probar y equivocarse con poco riesgo.
+- Cuando se produce un bucle en el login de sesión, el primer paso es, mirar `~/.xsessions-errors`
+- Instalar un paquete suelto en un sistema desactualizado puede dejarlo inconsistente.
