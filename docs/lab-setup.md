@@ -77,6 +77,9 @@
 - CAUSA: `ssh-agent`no arrancaba (`OpenSSL version mismatch`en `~/xsession-errors`) por una actualización parcial de una maquina Kali antigua.
 - SOLUCIÓN: Desactivar `ssh-agent` en `Xsession.options`y planificar una actualización total.
 
+- PROBLEMA: `pytest`no se reconocía porque el entorno virtual no estaba activado.
+- SOLUCIÓN: Activar entorno virtual con `.env\Scripts\Activate.ps1`
+
 ## Qué he aprendido
 - Configuración estática de IP en servidores Ubuntu mediante archivos YAML ubicados en /etc/netplan y utilizando el nombre de la interfaz.
 - Configuración estática de IP en Kali mediante el comando "nmcli" y utilizando el nombre de la conexión.
