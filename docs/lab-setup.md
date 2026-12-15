@@ -52,6 +52,16 @@
 
 ![Registro ataque emumeracion-web](images/ataque1-access-log.png)
 
+### 15/12/2026 - Creación de entorno virtual (`.venv`), configuración de `pytest` y creación de parser de logs HTTP (`src/parser.py`) y pruebas con `pytest`.
+
+- Creación y activación del entorno virtual en `.venv` para mantener aisladas las dependencias del proyecto.
+- Configuración de `pytest` y validación del entorno mediante `test/test_smoke.py`.
+- Implementación en `src/parser.py` de `parser_line(line)` utilizando expresiones regulares compiladas(`re.compile`).
+- Normalización de tipos de datos en la salida del parser: conversión de `codigo` a `int` y de `bytes` a `int`.
+- Creación y ejecución de pruebas en `test/test_parser.py` para validar líneas HTTP normales(`LINEA_OK`), texto mal formado (`test_liena_rota`) y tráfico TLS (`LINEA_TLS`), pasando todos los cuatro test.
+
+![Pytest-ok](images/pytest_ok.png)
+
 ## Problemas encontrados
 - PROBLEMA: Dirección IP de Kali mal configurado por error en la configuración, dando a ambas máquinas misma IP.
 - SOLUCIÓN: Revertir la configuración de la IP de Kali con nmcli, dando a Kali la dirección IP correcta.
@@ -78,7 +88,10 @@
 - SOLUCIÓN: Desactivar `ssh-agent` en `Xsession.options`y planificar una actualización total.
 
 - PROBLEMA: `pytest`no se reconocía porque el entorno virtual no estaba activado.
-- SOLUCIÓN: Activar entorno virtual con `.env\Scripts\Activate.ps1`
+- SOLUCIÓN: Activar entorno virtual con `.env\Scripts\Activate.ps1`.
+
+- PROBLEMA: Al realizar `pytest`, fallo en `tests/test_parser.py` por un error de sintaxis con los corchetes.
+- SOLUCIÓN: Corrección de la sintaxis de `tests/test_parser.py`. 
 
 ## Qué he aprendido
 - Configuración estática de IP en servidores Ubuntu mediante archivos YAML ubicados en /etc/netplan y utilizando el nombre de la interfaz.
@@ -93,3 +106,6 @@
 - En VirtualBox las snapshots permiten probar y equivocarse con poco riesgo.
 - Cuando se produce un bucle en el login de sesión, el primer paso es, mirar `~/.xsessions-errors`
 - Instalar un paquete suelto en un sistema desactualizado puede dejarlo inconsistente.
+
+- La creación de un entorno virtual permite aislar todas las librerías de python utilizadas en el proyecto y que no afectes al resto del entorno.
+- La utilización del parser para normalizar los archivos de log y poder analizarlos de forma automatizada con `pytest`.
