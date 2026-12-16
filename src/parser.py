@@ -19,3 +19,27 @@ def parse_line(line):
     datos["codigo"] = int(datos["codigo"])
     datos["bytes"] = 0 if datos["bytes"] == "-" else int(datos["bytes"])
     return datos
+
+def parse_file(ruta):
+    eventos = []
+    rechazadas = 0
+
+    with open(ruta, "r", encoding="utf-8", errors="replace") as archivo:
+        for linea in archivo:
+            linea_limpia = linea.strip()
+            if linea_limpia == "":
+                continue
+
+            evento = parse_line(linea_limpia)
+
+            if evento is None:
+                rechazadas = rechazadas + 1
+            else:
+                eventos.append(evento)
+
+    return eventos, rechazadas
+
+eventos, rechazadas = parse_file("C:/proyectos/mini-soc/data/samples/nginx_access_sample.txt")
+print("Eventos validos", len(eventos))
+print("Lineas Rechazadas", rechazadas)
+
