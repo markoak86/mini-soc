@@ -62,6 +62,14 @@
 
 ![Pytest-ok](images/pytest_ok.png)
 
+### 17/12/2026 - Almacenamiento en SQLite
+
+- Creación de las funciones `connect()`(preparada para usar `data/mini-soc.db` por defecto o `:memory:`en pruebas), `create_table()`para crear la tabla `eventos` e `insert_eventos()` con consultas parametrizadas (`?`), nunca pegando texto en el SQL, para guardar los eventos parseados en la tabla `eventos`.
+- Test con una base en memoria (`:memory:`) usando la muestra real del log.
+- Todos los test pasan con `pytest -v`.
+
+![pytest en verde](images/pytest_parser_db.png)
+
 ## Problemas encontrados
 - PROBLEMA: Dirección IP de Kali mal configurado por error en la configuración, dando a ambas máquinas misma IP.
 - SOLUCIÓN: Revertir la configuración de la IP de Kali con nmcli, dando a Kali la dirección IP correcta.
@@ -93,6 +101,18 @@
 - PROBLEMA: Al realizar `pytest`, fallo en `tests/test_parser.py` por un error de sintaxis con los corchetes.
 - SOLUCIÓN: Corrección de la sintaxis de `tests/test_parser.py`. 
 
+- PROBLEMA: `ModuleNotFoundError: No module named 'src'`: ocurría al ejecutar directamente la ruta del archivo (`python ...\src\db.py`) en vez de hacerlo como módulo desde la raíz del proyecto.
+- SOLUCIÓN: ejecutar `py -m src.db` desde la raíz del proyecto (manteniendo `src/__init__.py`).
+
+- PROBLEMA:`AttributeError: 'builtin_function_or_method' object has no attribute 'execute'`: se debía a haber escrito `conexion.cursor` sin paréntesis.
+- SOLUCIÓN: cambiarlo a `conexion.cursor()` para obtener el objeto cursor real.
+
+- PROBLEMA: `sqlite3.ProgrammingError: Incorrect number of bindings supplied`: el `INSERT` incluía `id` (8 columnas) pero solo se pasaban 7 valores en la tupla.
+-SOLUCIÓN: quitar `id` de la lista de columnas del `INSERT` para que SQLite lo autogenere y coincidan las 7 columnas con los 7 valores.
+
+- PROBLEMA: `TypeError: object of type 'int' has no len()`: en el `print` final se usó `len(rechazadas)` cuando `rechazadas` ya es un entero (`int`).
+- SOLUCIÓN: mostrar `{rechazadas}` directamente.
+
 ## Qué he aprendido
 - Configuración estática de IP en servidores Ubuntu mediante archivos YAML ubicados en /etc/netplan y utilizando el nombre de la interfaz.
 - Configuración estática de IP en Kali mediante el comando "nmcli" y utilizando el nombre de la conexión.
@@ -109,3 +129,8 @@
 
 - La creación de un entorno virtual permite aislar todas las librerías de python utilizadas en el proyecto y que no afectes al resto del entorno.
 - La utilización del parser para normalizar los archivos de log y poder analizarlos de forma automatizada con `pytest`.
+
+- Una consulta parametrizada evita la inyección SQL, porque los log no son de fiar.
+- Un test con base en memoria no genera archivos y es rapido, ya que la base de datos vive en la RAM y se pierde al terminar.
+- Si un test falla, puede ser porque le código está mal, o porque el test está mal.
+- Es mejor ir añadiendo el patron `regex`por pizas e ir probando cada una de ellas.
