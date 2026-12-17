@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 
 PATRON = re.compile(
     r'(?P<ip>\S+) '
@@ -18,6 +19,8 @@ def parse_line(line):
     datos = m.groupdict()
     datos["codigo"] = int(datos["codigo"])
     datos["bytes"] = 0 if datos["bytes"] == "-" else int(datos["bytes"])
+    fecha_date_time = datetime.strptime(datos["fecha"], "%d/%b/%Y:%H:%M:%S %z")
+    datos["timestamp"] = fecha_date_time.isoformat()
     return datos
 
 def parse_file(ruta):
