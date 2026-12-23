@@ -70,6 +70,15 @@
 
 ![pytest en verde](images/pytest_parser_db.png)
 
+### 22/12/2026 - Regla de detección de enumeración web (`regla_deteccion_enumeracion_web`) y cooldown
+
+- Implementación de `regla_deteccion_enumeracion_web` en `src/rules.py` consultando eventos `404` ordenados por `ip, timestamp ASC`.
+- Ventana deslizante con `collections.deque` y `timedelta` (umbral de 5 errores `404` en 10 segundos), expulsando por la izquierda (`popleft()`) los eventos caducados y deteniendo el bucle con `break`.
+- Incorporación de *cooldown* por IP (`ultima_alerta`, 30 segundos por defecto) para emitir una sola alerta por ráfaga y evitar ruido.
+- Validación con `pytest -v` sobre bases SQLite en memoria (`:memory:`), incluyendo `test_una_alerta_por_rafaga` y `test_cinco_404_separados_20s_no_alertan`.
+
+![pytest con reglas y cooldown](images/test_unica_alerta_por_rafaga_y_404_lento_ok.png)
+
 ## Problemas encontrados
 - PROBLEMA: Dirección IP de Kali mal configurado por error en la configuración, dando a ambas máquinas misma IP.
 - SOLUCIÓN: Revertir la configuración de la IP de Kali con nmcli, dando a Kali la dirección IP correcta.
@@ -113,6 +122,24 @@
 - PROBLEMA: `TypeError: object of type 'int' has no len()`: en el `print` final se usó `len(rechazadas)` cuando `rechazadas` ya es un entero (`int`).
 - SOLUCIÓN: mostrar `{rechazadas}` directamente.
 
+- PROBLEMA: Test inicial desconectado (`NameError` / `TypeError`) y aserciones asumiendo alertas como `dict` en vez de `str`.
+- SOLUCIÓN: Conectar las pruebas a SQLite en memoria con `connect(":memory:")`, `create_table()` e `insert_eventos()`, y validar el contenido real de las alertas.
+
+- PROBLEMA: `KeyError` al insertar eventos de prueba en SQLite.
+- SOLUCIÓN: Incluir las 7 columnas requeridas por `insert_eventos` (`ip`, `timestamp`, `metodo`, `ruta`, `codigo`, `bytes`, `user_agent`).
+
+- PROBLEMA: `sqlite3.OperationalError: no such table: eventos` en pruebas aisladas.
+- SOLUCIÓN: Llamar siempre a `create_table(conexion)` antes de insertar registros en la conexión `:memory:`.
+
+- PROBLEMA: Error de sintaxis por paréntesis sin cerrar al construir `datetime` con zona horaria.
+- SOLUCIÓN: Añadir la coma faltante antes de `tzinfo=timezone.utc`.
+
+- PROBLEMA: `TypeError` al evaluar `len(alertas)` en un borrador de la regla.
+- SOLUCIÓN: Añadir `return alertas` al final de `regla_deteccion_enumeracion_web`.
+
+- PROBLEMA: `AssertionError: assert 4 == 1` en `test_una_alerta_por_rafaga` por exceso de alertas en una ráfaga.
+- SOLUCIÓN: Añadir control de *cooldown* por IP (`ultima_alerta`) para suprimir avisos repetidos dentro de la ventana de enfriamiento.
+
 ## Qué he aprendido
 - Configuración estática de IP en servidores Ubuntu mediante archivos YAML ubicados en /etc/netplan y utilizando el nombre de la interfaz.
 - Configuración estática de IP en Kali mediante el comando "nmcli" y utilizando el nombre de la conexión.
@@ -134,3 +161,8 @@
 - Un test con base en memoria no genera archivos y es rapido, ya que la base de datos vive en la RAM y se pierde al terminar.
 - Si un test falla, puede ser porque le código está mal, o porque el test está mal.
 - Es mejor ir añadiendo el patron `regex`por pizas e ir probando cada una de ellas.
+
+- Una alerta por evento es mal diseño: satura la cola y genera fatiga de analista; conviene agrupar por episodio con ventana deslizante y *cooldown* por IP.
+- La evidencia verificable es la salida reproducible de `pytest -v` sobre casos positivos, negativos y de deduplicación, vinculada al código y a la consulta SQL ejecutada.
+- En una `deque` ordenada cronológicamente, `break` al encontrar `antiguedad <= limite_ventana` evita revisar el resto de la cola y `popleft()` solo limpia lo que ya quedó fuera de ventana.
+- Separar `len(cola) >= umbral` (¿hay ráfaga?) de `puede_alertar` (¿ya toca avisar?) marca la diferencia entre enviar una alerta en cada evento y solo enviar alertas una vez superado el cooldown.
