@@ -79,6 +79,15 @@
 
 ![pytest con reglas y cooldown](images/test_unica_alerta_por_rafaga_y_404_lento_ok.png)
 
+### 23/12/2026 - Almacenamiento de alertas en SQLite
+
+- Modificación de formato de alerta de `regla_deteccion_enumeracion_web` de `str` a `dict`.
+- Creacion de `create_table_alertas` y `guardar_alertas` con consultas parametrizadas.
+- Serialización de `evidencia`(lista de IDs) a texto sepado por comas (`CSV`) para poder guardarlo en SQLite.
+- Todos los test en `pytest`pasan en verde.
+
+![pytest con insercion de alertas](images/test_guardar_alertas_ok.png)
+
 ## Problemas encontrados
 - PROBLEMA: Dirección IP de Kali mal configurado por error en la configuración, dando a ambas máquinas misma IP.
 - SOLUCIÓN: Revertir la configuración de la IP de Kali con nmcli, dando a Kali la dirección IP correcta.
@@ -117,7 +126,7 @@
 - SOLUCIÓN: cambiarlo a `conexion.cursor()` para obtener el objeto cursor real.
 
 - PROBLEMA: `sqlite3.ProgrammingError: Incorrect number of bindings supplied`: el `INSERT` incluía `id` (8 columnas) pero solo se pasaban 7 valores en la tupla.
--SOLUCIÓN: quitar `id` de la lista de columnas del `INSERT` para que SQLite lo autogenere y coincidan las 7 columnas con los 7 valores.
+- SOLUCIÓN: quitar `id` de la lista de columnas del `INSERT` para que SQLite lo autogenere y coincidan las 7 columnas con los 7 valores.
 
 - PROBLEMA: `TypeError: object of type 'int' has no len()`: en el `print` final se usó `len(rechazadas)` cuando `rechazadas` ya es un entero (`int`).
 - SOLUCIÓN: mostrar `{rechazadas}` directamente.
@@ -139,6 +148,24 @@
 
 - PROBLEMA: `AssertionError: assert 4 == 1` en `test_una_alerta_por_rafaga` por exceso de alertas en una ráfaga.
 - SOLUCIÓN: Añadir control de *cooldown* por IP (`ultima_alerta`) para suprimir avisos repetidos dentro de la ventana de enfriamiento.
+
+- PROBLEMA: `TypeError` en `cola.append(id_evento, timestamp_iso)`.
+- SOLUCIÓN: Pasar una sola tupla usando paréntesis dobles: `cola.append((id_evento, timestamp_iso))`.
+
+- PROBLEMA: `evidencia` se vaciaba en cada vuelta del `for` o mezclaba IDs de otras IPs y eventos ya expulsados de la ventana.
+- SOLUCIÓN: Construir `evidencia` justo dentro de `if puede_alertar:` recorriendo únicamente los elementos actuales de `cola`.
+
+- PROBLEMA: El parámetro `umbral` de la firma se ignoraba por una reasignación fija (`umbral = 5`) dentro de la función.
+- SOLUCIÓN: Eliminar la reasignación interna para respetar el valor recibido por parámetro.
+
+- PROBLEMA: `inicio` y `fin` guardaban objetos `datetime` en lugar de texto ISO-8601.
+- SOLUCIÓN: Convertirlos con `.isoformat()` antes de construir el diccionario de la alerta.
+
+- PROBLEMA: Fallo en `guardar_alertas` por falta de la columna `tecnica` en `create_table_alertas` y errata `totla` en el `INSERT`.
+- SOLUCIÓN: Añadir `tecnica TEXT` al esquema de la tabla `alertas` y corregir `totla` por `total`.
+
+- PROBLEMA: `AssertionError: assert '10.10.10.20' in {'regla': ...}` en `test_una_alerta_por_rafaga`.
+- SOLUCIÓN: Adaptar la aserción al nuevo contrato `dict`, comprobando `alertas[0]["ip"] == "10.10.10.20"` (en lugar de buscar el string con `in` sobre las claves del diccionario).
 
 ## Qué he aprendido
 - Configuración estática de IP en servidores Ubuntu mediante archivos YAML ubicados en /etc/netplan y utilizando el nombre de la interfaz.
@@ -166,3 +193,9 @@
 - La evidencia verificable es la salida reproducible de `pytest -v` sobre casos positivos, negativos y de deduplicación, vinculada al código y a la consulta SQL ejecutada.
 - En una `deque` ordenada cronológicamente, `break` al encontrar `antiguedad <= limite_ventana` evita revisar el resto de la cola y `popleft()` solo limpia lo que ya quedó fuera de ventana.
 - Separar `len(cola) >= umbral` (¿hay ráfaga?) de `puede_alertar` (¿ya toca avisar?) marca la diferencia entre enviar una alerta en cada evento y solo enviar alertas una vez superado el cooldown.
+
+- En Python, `valor in diccionario` busca en las **claves**, no en los valores; al cambiar el retorno de una función de `str` a `dict`, los tests deben consultar la clave concreta (`alertas[0]["ip"]`).
+- SQLite no almacena listas nativas en columnas `TEXT`: para guardar `evidencia` sin perder trazabilidad hace falta serializarla (ej. `"1,2,3"` con `",".join(...)`), dejando anotado que el diseño relacional limpio a futuro sería una tabla intermedia.
+- Un test unitario de inserción (`guardar_alertas`) solo valida de verdad si hace `SELECT` sobre la base de datos y comprueba las filas guardadas, no solo la longitud de la lista de entrada.
+- Usar un bucle explícito para extraer IDs de una lista de tuplas (`for evento_id, _ in cola:`) es igual de válido y más legible que una comprensión de lista mientras se afianza el patrón.
+- Separar `evidencia` por alerta (construyéndola en el momento exacto del disparo) evita errores de *aliasing* y mezcla de eventos entre IPs distintas.
