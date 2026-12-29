@@ -161,8 +161,8 @@
 - PROBLEMA: `inicio` y `fin` guardaban objetos `datetime` en lugar de texto ISO-8601.
 - SOLUCIÓN: Convertirlos con `.isoformat()` antes de construir el diccionario de la alerta.
 
-- PROBLEMA: Fallo en `guardar_alertas` por falta de la columna `tecnica` en `create_table_alertas` y errata `totla` en el `INSERT`.
-- SOLUCIÓN: Añadir `tecnica TEXT` al esquema de la tabla `alertas` y corregir `totla` por `total`.
+- PROBLEMA: Fallo en `guardar_alertas` por falta de la columna `tecnica` en `create_table_alertas` y errata `total` en el `INSERT`.
+- SOLUCIÓN: Añadir `tecnica TEXT` al esquema de la tabla `alertas` y corregir `total` por `total`.
 
 - PROBLEMA: `AssertionError: assert '10.10.10.20' in {'regla': ...}` en `test_una_alerta_por_rafaga`.
 - SOLUCIÓN: Adaptar la aserción al nuevo contrato `dict`, comprobando `alertas[0]["ip"] == "10.10.10.20"` (en lugar de buscar el string con `in` sobre las claves del diccionario).
@@ -184,10 +184,10 @@
 - La creación de un entorno virtual permite aislar todas las librerías de python utilizadas en el proyecto y que no afectes al resto del entorno.
 - La utilización del parser para normalizar los archivos de log y poder analizarlos de forma automatizada con `pytest`.
 
-- Una consulta parametrizada evita la inyección SQL, porque los log no son de fiar.
+- Una consulta parametrizada evita la inyección SQL, porque los logs no son de fiar.
 - Un test con base en memoria no genera archivos y es rapido, ya que la base de datos vive en la RAM y se pierde al terminar.
 - Si un test falla, puede ser porque le código está mal, o porque el test está mal.
-- Es mejor ir añadiendo el patron `regex`por pizas e ir probando cada una de ellas.
+- Es mejor ir añadiendo el patron `regex` por pizas e ir probando cada una de ellas.
 
 - Una alerta por evento es mal diseño: satura la cola y genera fatiga de analista; conviene agrupar por episodio con ventana deslizante y *cooldown* por IP.
 - La evidencia verificable es la salida reproducible de `pytest -v` sobre casos positivos, negativos y de deduplicación, vinculada al código y a la consulta SQL ejecutada.
