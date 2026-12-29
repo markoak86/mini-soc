@@ -42,7 +42,12 @@ def parse_file(ruta):
 
     return eventos, rechazadas
 
-eventos, rechazadas = parse_file("C:/proyectos/mini-soc/data/samples/nginx_access_sample.txt")
-print("Eventos validos", len(eventos))
-print("Lineas Rechazadas", rechazadas)
+if __name__ == "__main__":
+    from pathlib import Path
+
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    sample = BASE_DIR / "data/samples/nginx_access_sample.txt"
+    eventos, rechazadas = parse_file(str(sample))
+    print("Eventos validos", len(eventos))
+    print("Lineas Rechazadas", rechazadas)
 

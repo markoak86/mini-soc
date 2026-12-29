@@ -3,10 +3,14 @@ from src.parser import parse_file
 from src.db import connect, create_table, insert_eventos, create_table_alertas,guardar_alertas
 from src.rules import regla_deteccion_enumeracion_web
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
 def test_insertar_muestra():
     conexion = connect(":memory:")
     create_table(conexion)
-    eventos, _ = parse_file("C:/proyectos/mini-soc/data/samples/nginx_access_sample.txt")
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    ruta = str(BASE_DIR / "data/samples/nginx_access_sample.txt")
+    eventos, _ = parse_file(ruta)
     insert_eventos(conexion, eventos)
     total = conexion.execute("SELECT COUNT(*) FROM eventos").fetchone()[0]
     assert total == 14
@@ -14,7 +18,10 @@ def test_insertar_muestra():
 def test_ip_con_mas_404():
     conexion = connect(":memory:")
     create_table(conexion)
-    eventos, _ = parse_file("C:/proyectos/mini-soc/data/samples/nginx_access_sample.txt")
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    ruta = str(BASE_DIR / "data/samples/nginx_access_sample.txt")
+    eventos, _ = parse_file(ruta)
+    
     insert_eventos(conexion, eventos)
     consulta = conexion.execute("SELECT ip, COUNT(*) AS total_404 FROM eventos WHERE codigo = 404 GROUP BY ip ORDER BY total_404 DESC;").fetchone()
     assert consulta == ("10.10.10.20", 11)
@@ -22,10 +29,11 @@ def test_ip_con_mas_404():
 def test_una_alerta_por_rafaga():
     conexion = connect(":memory:")
     create_table(conexion)
-
-    eventos, _ = parse_file("C:/proyectos/mini-soc/data/samples/nginx_access_sample.txt")
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    ruta = str(BASE_DIR / "data/samples/nginx_access_sample.txt")
+    eventos, _ = parse_file(ruta)
+   
     insert_eventos(conexion, eventos)
-
     alertas = regla_deteccion_enumeracion_web(conexion)
 
     assert len(alertas) == 1

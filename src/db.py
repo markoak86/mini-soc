@@ -1,4 +1,5 @@
 import sqlite3
+from pathlib import Path
 
 def connect(ruta = "data/mini-soc.db"):
     return sqlite3.connect(ruta)
@@ -71,8 +72,10 @@ def guardar_alertas(conexion, alertas):
 
 if __name__ == "__main__":
     from src.parser import parse_file
-
-    eventos, rechazadas = parse_file("data/samples/nginx_access_sample.txt")
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    ruta = str(BASE_DIR / "data/samples/nginx_access_sample.txt")
+    eventos, rechazadas = parse_file(ruta)
+    
 
     conexion = sqlite3.connect(":memory:")
     connect(":memory:")
