@@ -88,6 +88,24 @@
 
 ![pytest con insercion de alertas](images/test_guardar_alertas_ok.png)
 
+### 30/12/2026 - Orquestación en `src/main.py`
+- Creación de `src/main.py` como punto de entrada del pipeline: lectura del log, inserción en SQLite, ejecución de `regla_deteccion_enumeracion_web` y persistencia de alertas.
+- Parametrización de rutas de log y base de datos para poder ejecutar tanto muestras como logs reales o bases aisladas de auditoría.
+
+### Validación en Ubuntu - Pipeline con log real de Docker (fuerza bruta / enumeración)
+- Sincronización del repositorio desde GitHub hacia la VM `servidorlinux` (Ubuntu) con `.venv` (Python 3.14.4) y `pytest` 9.2.0.
+- Instalación del cliente CLI `sqlite3` en Ubuntu para auditar tablas directamente desde terminal.
+- Ejecución de `main()` sobre `logs/nginx/access.log` (montado desde Docker, con tráfico real de ataque/ráfaga) generando `data/ubuntu_docker.db` (fuera de control de versiones).
+- Resultados obtenidos: **4.620 eventos** insertados, **1 línea rechazada** y **2 alertas** emitidas para `10.10.10.20`:
+  - Alerta 1: `total=5` (`2026-12-04T13:58:33+00:00` – `2026-12-04T13:58:33+00:00`).
+  - Alerta 2: `total=1535` (`2026-12-04T13:58:53+00:00` – `2026-12-04T13:59:03+00:00`), con `evidencia` coherente en el rango de IDs `3075`–`4609` (`4609 - 3075 + 1 = 1535`).
+
+  ![main_sobre_access_log](images/main_sobre_acces.log_ok.png)
+
+  ![consulta_tabla_alertas](images/consulta_alertas_ok.png)
+
+  |[consulta_tabla_eventos](images/consulta_eventos_ok.png)
+
 ## Problemas encontrados
 - PROBLEMA: Dirección IP de Kali mal configurado por error en la configuración, dando a ambas máquinas misma IP.
 - SOLUCIÓN: Revertir la configuración de la IP de Kali con nmcli, dando a Kali la dirección IP correcta.
@@ -167,6 +185,21 @@
 - PROBLEMA: `AssertionError: assert '10.10.10.20' in {'regla': ...}` en `test_una_alerta_por_rafaga`.
 - SOLUCIÓN: Adaptar la aserción al nuevo contrato `dict`, comprobando `alertas[0]["ip"] == "10.10.10.20"` (en lugar de buscar el string con `in` sobre las claves del diccionario).
 
+- PROBLEMA: `FileNotFoundError` al importar `src.main` o recolectar tests en Ubuntu (`C:/proyectos/mini-soc/data/samples/nginx_access_sample.txt`).
+- SOLUCIÓN: Encapsular la ejecución de prueba de `src/parser.py` bajo `if __name__ == "__main__":` y resolver rutas relativas con `pathlib`.
+
+- PROBLEMA: `FileNotFoundError` en Windows tras editar tests por la ruta `data/samples/nginx/_access_sample.txt`.
+- SOLUCIÓN: Corregir la ruta al archivo real `data/samples/nginx_access_sample.txt` y sincronizar los cambios vía Git.
+
+- PROBLEMA: `AssertionError: assert 0 == 1` en `test_una_alerta_por_rafaga`.
+- SOLUCIÓN: Insertar los eventos parseados en la conexión `:memory:` antes de llamar a `regla_deteccion_enumeracion_web(conexion)`.
+
+- PROBLEMA: No se podía auditar la base SQLite por consola en Ubuntu por falta del binario CLI.
+- SOLUCIÓN: Instalar `sqlite3` en el host Linux (`sudo apt update && sudo apt install -y sqlite3`).
+
+- PROBLEMA: La columna `evidencia` no aparecía en la primera consulta SQLite (`SELECT id, ip, total, inicio, fin evidencia ...`).
+- SOLUCIÓN: Añadir la coma faltante (`fin, evidencia`) para que SQLite no interpretara `evidencia` como alias de `fin`.
+
 ## Qué he aprendido
 - Configuración estática de IP en servidores Ubuntu mediante archivos YAML ubicados en /etc/netplan y utilizando el nombre de la interfaz.
 - Configuración estática de IP en Kali mediante el comando "nmcli" y utilizando el nombre de la conexión.
@@ -199,3 +232,8 @@
 - Un test unitario de inserción (`guardar_alertas`) solo valida de verdad si hace `SELECT` sobre la base de datos y comprueba las filas guardadas, no solo la longitud de la lista de entrada.
 - Usar un bucle explícito para extraer IDs de una lista de tuplas (`for evento_id, _ in cola:`) es igual de válido y más legible que una comprensión de lista mientras se afianza el patrón.
 - Separar `evidencia` por alerta (construyéndola en el momento exacto del disparo) evita errores de *aliasing* y mezcla de eventos entre IPs distintas.
+
+- Ningún módulo de librería (`src/parser.py`, reglas, DB) debe ejecutar E/S ni rutas de prueba al importarse; eso debe ir protegido con `if __name__ == "__main__":`.
+- Validar `main()` contra el log real de Docker con el ataque de fuerza bruta confirmó que el pipeline absorbe miles de eventos con pérdidas mínimas y agrupa la ráfaga sin duplicar alertas en bucle.
+- Mantener una única máquina como fuente de edición y sincronizar por Git evita pisar correcciones entre Windows y Linux.
+- Serializar 1.535 IDs en `evidencia` sirve para auditoría forense en laboratorio, aunque en producción conviene evaluar un resumen más compacto (rango + muestra/conteo).
